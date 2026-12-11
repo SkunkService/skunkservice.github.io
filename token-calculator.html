@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111322">
+  <meta name="description" content="Estimate text characters from AI token counts with SkunkService Token Calculator.">
+  <title>Token Calculator — SkunkService</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0d18;
+      --panel: #141729;
+      --panel-2: #1b2036;
+      --line: #2a3150;
+      --text: #f4f5ff;
+      --muted: #a5abc4;
+      --accent: #7465f5;
+      --accent-2: #9a63f5;
+      --good: #8ce2b0;
+      --danger: #ff8c9a;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      background: radial-gradient(ellipse at 50% -20%, #27234f 0, transparent 55%), var(--bg);
+    }
+    .shell { width: min(760px, calc(100% - 32px)); margin: 0 auto; padding: 48px 0 36px; }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 26px; color: #c8c4ff; font-size: 13px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    .brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; font-weight: 900; letter-spacing: 0; }
+    h1 { margin: 0; font-size: clamp(28px, 5vw, 42px); line-height: 1.08; letter-spacing: -.04em; }
+    .intro { margin: 12px 0 28px; color: var(--muted); line-height: 1.6; max-width: 590px; }
+    .panel { border: 1px solid var(--line); border-radius: 22px; background: linear-gradient(160deg, rgba(26,31,53,.98), rgba(17,20,36,.98)); padding: 24px; box-shadow: 0 24px 70px #0005; }
+    label { display: block; margin: 0 0 9px; color: #d9dcf2; font-size: 13px; font-weight: 700; }
+    .field { width: 100%; min-width: 0; padding: 15px 16px; border: 1px solid #343b5d; border-radius: 12px; outline: none; color: var(--text); background: #0e1120; font: inherit; font-size: 17px; }
+    .field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #7465f533; }
+    .field::placeholder { color: #68708f; }
+    .hint { min-height: 19px; margin: 7px 0 0; color: var(--muted); font-size: 12px; }
+    .settings { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .preset, .copy-btn { border: 1px solid #343b5d; border-radius: 9px; padding: 8px 11px; color: #dfe1fa; background: #202641; font: inherit; font-size: 12px; cursor: pointer; }
+    .preset:hover, .copy-btn:hover { border-color: var(--accent); background: #292d50; }
+    .result { margin-top: 22px; padding: 20px; border: 1px solid #5148a0; border-radius: 16px; background: linear-gradient(120deg, #292653, #24203d); }
+    .result-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: #c7c5ef; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+    .result-value { overflow-wrap: anywhere; margin: 10px 0 4px; font-size: clamp(26px, 6vw, 38px); line-height: 1.15; font-weight: 800; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+    .result-sub { color: #c4c1e8; font-size: 12px; }
+    .result-actions { display: flex; align-items: center; gap: 8px; }
+    .note { margin: 18px 2px 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 22px; color: #777f9f; font-size: 11px; }
+    .widget .shell { width: min(520px, calc(100% - 20px)); padding: 10px 0; }
+    .widget .brand { margin-bottom: 12px; font-size: 10px; }
+    .widget .brand-mark { width: 24px; height: 24px; border-radius: 8px; }
+    .widget h1 { font-size: 23px; }
+    .widget .intro { display: none; }
+    .widget .panel { padding: 16px; border-radius: 16px; box-shadow: none; }
+    .widget .settings { gap: 10px; margin-top: 14px; }
+    .widget .field { padding: 11px 12px; font-size: 15px; }
+    .widget .result { margin-top: 15px; padding: 14px; }
+    .widget .result-value { font-size: clamp(23px, 6vw, 30px); }
+    .widget .note { margin-top: 12px; font-size: 11px; }
+    .widget .footer { display: none; }
+    @media (max-width: 520px) {
+      .shell { padding-top: 28px; }
+      .panel { padding: 18px; }
+      .settings { grid-template-columns: 1fr; }
+      .result-top { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="brand"><span class="brand-mark">S</span> SkunkService</div>
+    <h1>Token Calculator</h1>
+    <p class="intro">Estimate how many text characters an AI token count represents. Set the average characters per token to match your use case.</p>
+
+    <section class="panel" aria-label="Token calculator">
+      <label for="tokens">Token amount</label>
+      <input class="field" id="tokens" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"
+        value="1000" placeholder="Enter token amount" aria-describedby="token-hint">
+      <p class="hint" id="token-hint">Minimum: 1 · Maximum: 999,999,999,999,999,999 tokens</p>
+      <div class="presets" aria-label="Quick token amounts">
+        <button class="preset" type="button" data-value="100">100</button>
+        <button class="preset" type="button" data-value="1000">1K</button>
+        <button class="preset" type="button" data-value="10000">10K</button>
+        <button class="preset" type="button" data-value="100000">100K</button>
+        <button class="preset" type="button" data-value="1000000">1M</button>
+        <button class="preset" type="button" data-value="1000000000">1B</button>
+      </div>
+
+      <div class="settings">
+        <div>
+          <label for="ratio">Average characters per token</label>
+          <input class="field" id="ratio" type="number" min="0.001" max="1000" step="0.001" value="4">
+          <p class="hint">Default estimate: 4 chars/token</p>
+        </div>
+        <div>
+          <label for="rounding">Rounding</label>
+          <select class="field" id="rounding">
+            <option value="round">Nearest whole character</option>
+            <option value="floor">Round down</option>
+            <option value="ceil">Round up</option>
+          </select>
+          <p class="hint">Result is an estimated character count.</p>
+        </div>
+      </div>
+
+      <div class="result" aria-live="polite">
+        <div class="result-top">
+          <span>Estimated characters</span>
+          <div class="result-actions"><button class="copy-btn" id="copy" type="button">Copy result</button></div>
+        </div>
+        <div class="result-value" id="result">4,000</div>
+        <div class="result-sub" id="result-sub">1,000 tokens × 4 chars/token</div>
+      </div>
+      <p class="note" id="status" role="status">This is an estimate, not an exact tokenizer result. Actual character counts vary by model, tokenizer, language, spaces, punctuation, and emoji.</p>
+    </section>
+
+    <div class="footer"><span>SkunkService · Token Calculator</span><span id="mode-label">Standalone mode</span></div>
+  </main>
+  <script>
+    (() => {
+      "use strict";
+      const MAX = 999999999999999999n;
+      const tokensEl = document.getElementById("tokens");
+      const ratioEl = document.getElementById("ratio");
+      const roundingEl = document.getElementById("rounding");
+      const resultEl = document.getElementById("result");
+      const resultSubEl = document.getElementById("result-sub");
+      const statusEl = document.getElementById("status");
+      const copyEl = document.getElementById("copy");
+      const numberFormat = new Intl.NumberFormat("en-US");
+
+      const formatBigInt = value => numberFormat.format(value);
+      function parseRatio(value) {
+        const clean = String(value).trim();
+        if (!/^(?:\d+\.?\d*|\.\d+)$/.test(clean)) return null;
+        const parts = clean.split(".");
+        const decimals = (parts[1] || "").slice(0, 3).padEnd(3, "0");
+        const whole = parts[0] || "0";
+        const scaled = BigInt(whole) * 1000n + BigInt(decimals || "0");
+        if (scaled < 1n || scaled > 1000000n) return null;
+        return scaled;
+      }
+      function calculate() {
+        const raw = tokensEl.value.replaceAll(",", "").trim();
+        if (!/^\d+$/.test(raw)) return showError("Enter a whole number of tokens.");
+        let tokens;
+        try { tokens = BigInt(raw); } catch { return showError("Enter a valid token amount."); }
+        if (tokens < 1n || tokens > MAX) return showError("Token amount must be between 1 and 999,999,999,999,999,999.");
+
+        const ratio = parseRatio(ratioEl.value);
+        if (ratio === null) return showError("Characters per token must be between 0.001 and 1000 (up to 3 decimal places).");
+
+        const numerator = tokens * ratio;
+        let chars = numerator / 1000n;
+        const remainder = numerator % 1000n;
+        if (roundingEl.value === "ceil" && remainder !== 0n) chars += 1n;
+        if (roundingEl.value === "round" && remainder >= 500n) chars += 1n;
+
+        resultEl.textContent = formatBigInt(chars);
+        resultSubEl.textContent = `${formatBigInt(tokens)} tokens × ${(Number(ratio) / 1000).toLocaleString("en-US", { maximumFractionDigits: 3 })} chars/token`;
+        statusEl.textContent = "Estimate only. Actual character counts depend on the model tokenizer and the text.";
+        statusEl.style.color = "";
+        copyEl.dataset.copy = chars.toString();
+      }
+      function showError(message) {
+        resultEl.textContent = "—";
+        resultSubEl.textContent = "Unable to calculate";
+        statusEl.textContent = message;
+        statusEl.style.color = "var(--danger)";
+        copyEl.dataset.copy = "";
+      }
+      tokensEl.addEventListener("input", calculate);
+      ratioEl.addEventListener("input", calculate);
+      roundingEl.addEventListener("change", calculate);
+      document.querySelectorAll("[data-value]").forEach(button => {
+        button.addEventListener("click", () => {
+          tokensEl.value = button.dataset.value;
+          calculate();
+        });
+      });
+      copyEl.addEventListener("click", async () => {
+        const value = copyEl.dataset.copy;
+        if (!value) return;
+        try {
+          await navigator.clipboard.writeText(value);
+          copyEl.textContent = "Copied!";
+          setTimeout(() => { copyEl.textContent = "Copy result"; }, 1400);
+        } catch {
+          statusEl.textContent = "Clipboard access is unavailable in this browser context.";
+          statusEl.style.color = "var(--danger)";
+        }
+      });
+
+      const widgetMode = location.hash.toUpperCase() === "#WIDGETMODE";
+      if (widgetMode) {
+        document.body.classList.add("widget");
+        document.getElementById("mode-label").textContent = "Widget / iframe mode";
+        document.querySelector(".intro").hidden = true;
+      }
+      calculate();
+    })();
+  </script>
+</body>
+</html>
